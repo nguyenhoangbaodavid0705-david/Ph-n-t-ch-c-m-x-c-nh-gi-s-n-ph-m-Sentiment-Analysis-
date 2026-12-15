@@ -10,8 +10,9 @@ st.set_page_config(
     layout="centered",
 )
 
-MODEL_PATH = Path("models/sentiment_model.pkl")
-VECTORIZER_PATH = Path("models/tfidf_vectorizer.pkl")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MODEL_PATH = PROJECT_ROOT / "models" / "sentiment_model.pkl"
+VECTORIZER_PATH = PROJECT_ROOT / "models" / "tfidf_vectorizer.pkl"
 
 TEENCODE_MAP = {
     r"\bko\b|\bk\b|\bkh\b": "không",

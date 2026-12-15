@@ -8,6 +8,9 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
 def clean_text(text: str) -> str:
     """Làm sạch cơ bản bình luận tiếng Việt."""
     if not isinstance(text, str):
@@ -34,24 +37,31 @@ def clean_text(text: str) -> str:
 
 def main():
     # 1. Đường dẫn dữ liệu và thư mục lưu mô hình
-    data_path = Path("data/dulieu_huanluyen.csv")
-    models_dir = Path("models")
+    data_path = PROJECT_ROOT / "data" / "dulieu_huanluyen.csv"
+    models_dir = PROJECT_ROOT / "models"
     models_dir.mkdir(parents=True, exist_ok=True)
 
     # 2. Đọc dữ liệu
-    df = pd.read_csv(data_path)
-    print("Các cột hiện có:", df.columns.tolist())
-    print("Số dòng ban đầu:", len(df))
+    df = pd.read_csv(data_path, encoding="utf-8-sig")
+    print("Data columns:", df.columns.tolist())
+    print("Initial rows:", len(df))
 
-    # Đổi tên cột bên dưới cho khớp với file CSV của bạn (ví dụ: 'comment', 'text', 'label', 'sentiment')
-    text_col = "text"
-    label_col = "label"
+    # Tự nhận cột dữ liệu phổ biến trong dự án.
+    text_candidates = ("comments", "comment", "text", "review", "content")
+    label_candidates = ("flag", "label", "sentiment", "rating")
+    text_col = next((name for name in text_candidates if name in df.columns), None)
+    label_col = next((name for name in label_candidates if name in df.columns), None)
+    if text_col is None or label_col is None:
+        raise ValueError(
+            "Could not find text and label columns. "
+            f"Available columns: {df.columns.tolist()}"
+        )
 
     # Loại bỏ dòng thiếu dữ liệu và bình luận rỗng sau khi làm sạch
     df = df.dropna(subset=[text_col, label_col]).copy()
     df["clean_text"] = df[text_col].apply(clean_text)
     df = df[df["clean_text"].str.len() > 0]
-    print("Số dòng sau khi làm sạch:", len(df))
+    print("Rows after cleaning:", len(df))
 
     # 3. Chia tập train / test (80% / 20%, giữ cân bằng nhãn bằng stratify)
     X_train_raw, X_test_raw, y_train, y_test = train_test_split(
@@ -78,13 +88,13 @@ def main():
 
     print(f"\nAccuracy: {acc:.4f}")
     print(f"Macro F1-score: {macro_f1:.4f}")
-    print("\nBáo cáo chi tiết từng nhãn:")
+    print("\nDetailed report:")
     print(classification_report(y_test, y_pred))
 
     # 7. Lưu vectorizer và mô hình để dùng lại cho dự đoán
     joblib.dump(vectorizer, models_dir / "tfidf_vectorizer.pkl")
     joblib.dump(model, models_dir / "sentiment_model.pkl")
-    print(f"\nĐã lưu mô hình tại thư mục: {models_dir.resolve()}")
+    print(f"\nModels saved at: {models_dir.resolve()}")
 
 
 if __name__ == "__main__":
